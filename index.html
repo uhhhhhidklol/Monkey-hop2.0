@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10152d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sky Hop">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Monkey Hop — 100 Levels</title>
+<style>
+:root{color-scheme:dark;--bg:#10152d;--panel:#1b2344;--cyan:#64e7ff;--yellow:#ffd66b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#26315b,#10152d 65%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f7ff;min-height:100svh;display:flex;justify-content:center}
+main{width:min(100%,850px);padding:14px 14px 22px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(22px,5vw,32px);margin:0;letter-spacing:.5px}
+.sub{color:#aeb9e4;font-size:12px}
+.pill,button{border:1px solid #45527e;background:#222d54;color:white;border-radius:12px;padding:10px 13px;font-weight:700}
+button:active{transform:scale(.97)}button:disabled{opacity:.4}
+#gameWrap{position:relative;border:2px solid #45527e;border-radius:18px;overflow:hidden;background:#101a38;box-shadow:0 16px 45px #0007}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.hud{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.hud strong{color:var(--yellow)}
+#overlay{position:absolute;z-index:10;inset:0;background:#080d20ee;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:auto}
+#overlay.hidden{display:none}.modal{max-width:430px;width:100%;position:relative;z-index:11}.modal h2{font-size:clamp(24px,6vw,36px);margin:0 0 8px}.modal p{color:#c3cbea;line-height:1.45}
+.menu-settings{display:grid;gap:12px;text-align:left;margin:16px auto;max-width:340px}
+.setting{background:#182344;border:1px solid #3d4d7a;border-radius:12px;padding:10px 12px}
+.setting label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-bottom:7px}
+input[type=range]{width:100%;accent-color:#64e7ff}
+.swatches{display:flex;gap:9px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid #ffffff55;box-shadow:0 0 0 1px #0005}
+.swatch[aria-pressed=true]{outline:3px solid #fff;outline-offset:3px}
+#playBtn{display:inline-flex;align-items:center;justify-content:center;position:relative;z-index:5;pointer-events:auto;background:#176b80;border:2px solid #8af0ff;color:#fff;min-width:190px;min-height:52px;font-size:18px;cursor:pointer;}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#controls{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;user-select:none}
+.control{height:64px;font-size:23px;background:#26345f;border:1px solid #6073ad;touch-action:none}
+#jump{background:#165b76;border-color:#4acbe9}
+.note{font-size:12px;color:#aeb9e4;text-align:center}
+@media(min-width:700px){#controls{max-width:440px;align-self:center;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>🐵 MONKEY HOP</h1><div class="sub">A retro platform adventure • 100 levels</div></div><button id="soundBtn" aria-label="Toggle sound">🔊 Sound ON</button></header>
+<div class="hud"><span>LEVEL <strong id="levelLabel">1 / 100</strong></span><span>🍌 GEMS <strong id="gemLabel">0</strong></span><span>❤️ LIVES <strong id="lifeLabel">3</strong></span><span>BEST <strong id="bestLabel">1</strong></span><button id="restartBtn">↻ Restart</button></div>
+<div id="gameWrap">
+<canvas id="game" width="960" height="540" aria-label="Sky Hop platform game"></canvas>
+<div id="overlay"><div class="modal"><h2 id="overlayTitle">🐵 MONKEY HOP</h2><p id="overlayText">A retro 100-level platform adventure!</p>
+<div id="mainMenuSettings" class="menu-settings">
+<div class="setting"><label for="volumeMeter"><span>🔊 VOLUME</span><span id="volumeValue">70%</span></label><input id="volumeMeter" type="range" min="0" max="100" value="70"></div>
+<div class="setting"><label><span>🎨 MONKEY COLOR</span><span id="colorName">Brown</span></label><div class="swatches">
+<button class="swatch" data-color="#9b6038" data-name="Brown" style="background:#9b6038" aria-label="Brown" aria-pressed="true"></button>
+<button class="swatch" data-color="#e6ad42" data-name="Golden" style="background:#e6ad42" aria-label="Golden" aria-pressed="false"></button>
+<button class="swatch" data-color="#e987b8" data-name="Pink" style="background:#e987b8" aria-label="Pink" aria-pressed="false"></button>
+<button class="swatch" data-color="#62b9ed" data-name="Blue" style="background:#62b9ed" aria-label="Blue" aria-pressed="false"></button>
+<button class="swatch" data-color="#65c982" data-name="Green" style="background:#65c982" aria-label="Green" aria-pressed="false"></button>
+</div></div></div><div class="actions"><button id="playBtn">▶ START GAME</button></div></div></div>
+</div>
+<div id="controls">
+<button class="control" id="left" aria-label="Move left">◀</button>
+<button class="control" id="right" aria-label="Move right">▶</button>
+<button class="control" id="jump" aria-label="Jump">⬆ JUMP</button>
+</div>
+<div class="note">Keyboard: ← → or A/D to move • Space / ↑ to jump • Touch controls work on phones.</div>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=960,H=540, levelLabel=document.getElementById('levelLabel'),gemLabel=document.getElementById('gemLabel'),bestLabel=document.getElementById('bestLabel'),lifeLabel=document.getElementById('lifeLabel');
+let lives=3,level=1,best=Number(localStorage.getItem('monkeyhop-best')||1),gems=0,world,player,camera=0,keys={},running=false,won=false,sound=true,audioCtx=null,volume=Number(localStorage.getItem('monkeyhop-volume')??70)/100,monkeyColor=localStorage.getItem('monkeyhop-color')||'#9b6038';
+bestLabel.textContent=best;
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function beep(freq=440,dur=.09,type='sine',vol=.045){if(!sound)return;try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol*volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}
+function makeLevel(n){
+ // Platforms are spaced within the monkey's reliable jump range.
+ const plats=[{x:0,y:470,w:300,h:70}];
+ const count=Math.min(5+Math.floor(n/4),11);
+ let x=300,y=420;
+ for(let i=0;i<count;i++){
+   const gap=48+(i%3)*8;
+   const w=150+(i%2)*18;
+   const delta=[-24,18,-12,26][(i+n)%4];
+   y=Math.max(330,Math.min(430,y+delta));
+   x+=gap;
+   plats.push({x,y,w,h:22});
+   x+=w;
+ }
+ const end=x+55;
+ plats.push({x:end,y:430,w:260,h:110});
+ const coins=[];
+ for(let i=1;i<plats.length-1;i++){
+   const p=plats[i];
+   coins.push({x:p.x+p.w/2,y:p.y-48,got:false});
+ }
+ const enemies=[];
+ // Add patrolling pixel critters on selected platforms, never on the first landing.
+ for(let i=2;i<plats.length-1;i+=2){
+   const p=plats[i];
+   enemies.push({x:p.x+p.w/2,y:p.y-28,w:30,h:28,minX:p.x+12,maxX:p.x+p.w-42,dir:1,speed:0.65+Math.min(n,30)*0.012,alive:true});
+ }
+ return {plats,coins,enemies,end:end+120,length:end+390,stars:n};
+}
+function reset(){world=makeLevel(level);player={x:55,y:410,vx:0,vy:0,w:34,h:42,on:false,invuln:0};camera=0;gems=0;won=false;lives=3;gemLabel.textContent=gems;lifeLabel.textContent=lives;levelLabel.textContent=`${level} / 100`;}
+function show(title,msg,button='▶ START GAME',isMain=false){document.getElementById('overlayTitle').textContent=title;document.getElementById('overlayText').textContent=msg;document.getElementById('playBtn').textContent=button;document.getElementById('mainMenuSettings').style.display=isMain?'grid':'none';document.getElementById('overlay').classList.remove('hidden');}
+function hide(){document.getElementById('overlay').classList.add('hidden');}
+function start(){if(won){level=Math.min(100,level+1);reset()}running=true;hide();beep(520,.08);}
+function complete(){if(won)return;won=true;running=false;if(level>=best){best=Math.min(100,level+1);localStorage.setItem('monkeyhop-best',best);bestLabel.textContent=best;}beep(660,.12);setTimeout(()=>beep(880,.16),120);show(level===100?'🏆 YOU BEAT ALL 100!':`✨ LEVEL ${level} CLEAR!`,level===100?'You completed Monkey Hop. Amazing work!':'Gems collected: '+gems+'. Ready for the next level?',level===100?'Play Again':'Next Level');}
+function update(){
+ if(!running)return;
+ const left=keys.ArrowLeft||keys.a||keys.A,right=keys.ArrowRight||keys.d||keys.D;
+ player.vx=left?-4.4:right?4.4:player.vx*.78;
+ if(keys.Space||keys.ArrowUp||keys.w||keys.W){if(player.on){player.vy=-12.8;player.on=false;beep(300,.07,'square',.025)}}
+ player.vy+=.58;player.x+=player.vx;player.y+=player.vy;player.on=false;
+ for(const p of world.plats){if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+22&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true;}}
+ for(const c of world.coins){if(!c.got&&Math.hypot(player.x+player.w/2-c.x,player.y+player.h/2-c.y)<34){c.got=true;gems++;gemLabel.textContent=gems;beep(850,.08,'sine',.035)}}
+ for(const e of world.enemies){
+   if(!e.alive)continue;
+   e.x+=e.dir*e.speed;
+   if(e.x<e.minX||e.x>e.maxX)e.dir*=-1;
+   const hit=player.x+player.w>e.x&&player.x<e.x+e.w&&player.y+player.h>e.y&&player.y<e.y+e.h;
+   if(hit&&player.vy>1&&player.y+player.h<e.y+e.h-8){
+     e.alive=false;player.vy=-8.5;gems++;gemLabel.textContent=gems;beep(210,.1,'square',.04);
+   }else if(hit&&player.invuln<=0){
+     lives--;lifeLabel.textContent=lives;beep(120,.18,'sawtooth',.04);
+     if(lives<=0){reset();running=true;}
+     else{player.x=Math.max(35,player.x-100);player.y=330;player.vx=0;player.vy=-4;player.invuln=100;}
+   }
+ }
+ if(player.invuln>0)player.invuln--;
+ camera=Math.max(0,Math.min(world.length-W,player.x-300));
+ if(player.y>H+80){beep(130,.2,'sawtooth',.035);reset();}
+ if(player.x>world.end&&player.y<500)complete();
+}
+function draw(){
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#182957');grad.addColorStop(1,'#10152d');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // distant clouds
+ for(let i=0;i<12;i++){let x=((i*190-camera*.22)%(W+220)+W+220)%(W+220)-100,y=65+(i*71)%210;ctx.fillStyle='#ffffff12';ctx.beginPath();ctx.ellipse(x,y,48,15,0,0,Math.PI*2);ctx.fill();}
+ ctx.save();ctx.translate(-camera,0);
+ for(const p of world.plats){ctx.fillStyle='#344b83';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#64e7ff';ctx.fillRect(p.x,p.y,p.w,7);ctx.fillStyle='#ffffff12';for(let x=p.x+12;x<p.x+p.w-8;x+=28)ctx.fillRect(x,p.y+12,13,4);}
+ for(const c of world.coins)if(!c.got){ctx.fillStyle='#ffd66b';ctx.beginPath();ctx.arc(c.x,c.y,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4bd';ctx.beginPath();ctx.arc(c.x-3,c.y-3,3,0,Math.PI*2);ctx.fill();}
+ for(const e of world.enemies)if(e.alive){
+   ctx.fillStyle='#8b5bd6';ctx.fillRect(e.x,e.y+7,e.w,e.h-7);
+   ctx.fillStyle='#c9a5ff';ctx.fillRect(e.x+5,e.y,e.w-10,10);
+   ctx.fillStyle='#fff';ctx.fillRect(e.x+7,e.y+9,5,6);ctx.fillRect(e.x+19,e.y+9,5,6);
+   ctx.fillStyle='#20203a';ctx.fillRect(e.x+9,e.y+11,2,3);ctx.fillRect(e.x+21,e.y+11,2,3);
+   ctx.fillStyle='#4a3478';ctx.fillRect(e.x+4,e.y+e.h-3,8,5);ctx.fillRect(e.x+20,e.y+e.h-3,8,5);
+ }
+ // portal
+ ctx.fillStyle='#35e69b';ctx.beginPath();ctx.ellipse(world.end+95,410,28,52,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#baffdf';ctx.beginPath();ctx.ellipse(world.end+95,410,13,37,0,0,Math.PI*2);ctx.fill();
+ // player
+ ctx.fillStyle=monkeyColor;ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#222b4d';ctx.fillRect(player.x+21,player.y+10,5,6);ctx.fillStyle='#fff';ctx.fillRect(player.x+20,player.y+9,2,2);
+ ctx.restore();
+ // progress line
+ ctx.fillStyle='#ffffff22';ctx.fillRect(18,16,180,6);ctx.fillStyle='#64e7ff';ctx.fillRect(18,16,180*Math.min(1,player.x/world.length),6);
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+function bindHold(id,key){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false));}
+bindHold('left','ArrowLeft');bindHold('right','ArrowRight');bindHold('jump','Space');
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code==='Space'?'Space':e.key]=true;if(!running&&e.key==='Enter')start()},{passive:false});
+addEventListener('keyup',e=>{keys[e.code==='Space'?'Space':e.key]=false});
+const playButton=document.getElementById('playBtn');
+playButton.addEventListener('click',e=>{e.preventDefault();start();});
+playButton.textContent='▶ START GAME';
+const volumeMeter=document.getElementById('volumeMeter'),volumeValue=document.getElementById('volumeValue');
+volumeMeter.value=Math.round(volume*100);volumeValue.textContent=Math.round(volume*100)+'%';
+volumeMeter.addEventListener('input',()=>{volume=Number(volumeMeter.value)/100;volumeValue.textContent=volumeMeter.value+'%';localStorage.setItem('monkeyhop-volume',volumeMeter.value);if(volume>0)beep(620,.06)});
+document.querySelectorAll('.swatch').forEach(btn=>{
+ btn.setAttribute('aria-pressed',String(btn.dataset.color===monkeyColor));
+ btn.addEventListener('click',()=>{monkeyColor=btn.dataset.color;localStorage.setItem('monkeyhop-color',monkeyColor);document.getElementById('colorName').textContent=btn.dataset.name;document.querySelectorAll('.swatch').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));beep(540,.07);});
+});
+const selectedSwatch=[...document.querySelectorAll('.swatch')].find(b=>b.dataset.color===monkeyColor);
+if(selectedSwatch)document.getElementById('colorName').textContent=selectedSwatch.dataset.name;
+document.getElementById('restartBtn').onclick=()=>{reset();running=true;hide()};
+document.getElementById('soundBtn').onclick=()=>{sound=!sound;document.getElementById('soundBtn').textContent=sound?'🔊 Sound ON':'🔇 Sound OFF';if(sound)beep(600)};
+reset();
+show('🐵 MONKEY HOP','A retro 100-level platform adventure! Choose your volume and monkey color, then press START GAME.','▶ START GAME',true);
+document.getElementById('overlay').classList.remove('hidden');
+draw();loop();
+})();
+if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
